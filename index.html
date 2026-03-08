@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmic Clicker</title>
+  <style>
+    :root {
+      --bg1: #020617;
+      --bg2: #312e81;
+      --bg3: #0f172a;
+      --panel: rgba(255,255,255,0.08);
+      --panel2: rgba(255,255,255,0.05);
+      --border: rgba(255,255,255,0.12);
+      --text: #ffffff;
+      --muted: rgba(255,255,255,0.72);
+      --glow: rgba(253,224,71,0.28);
+      --starA: #fde68a;
+      --starB: #f59e0b;
+      --starC: #f97316;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, Arial, sans-serif;
+      color: var(--text);
+      background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .hidden { display: none !important; }
+    .app { min-height: 100vh; padding: 20px; position: relative; }
+    .stars-bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255,255,255,0.18), transparent 20%),
+        radial-gradient(circle at 80% 30%, rgba(255,255,255,0.14), transparent 18%),
+        radial-gradient(circle at 50% 80%, rgba(255,255,255,0.1), transparent 16%);
+      pointer-events: none;
+    }
+
+    .menu-wrap {
+      min-height: calc(100vh - 40px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .menu-card, .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      border-radius: 28px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+    }
+
+    .menu-card {
+      width: 100%;
+      max-width: 900px;
+      padding: 34px;
+      text-align: center;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    .menu-title { font-size: clamp(2.5rem, 5vw, 4.3rem); font-weight: 900; }
+    .menu-sub { margin-top: 14px; color: var(--muted); font-size: 1.1rem; }
+    .theme-list, .controls-row, .chip-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .theme-list { justify-content: center; margin-top: 18px; }
+
+    button {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.08);
+      color: white;
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .15s ease, background .2s ease, opacity .2s ease;
+    }
+    button:hover { transform: translateY(-1px); background: rgba(255,255,255,0.13); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .primary-btn { background: white; color: #111827; }
+    .primary-btn:hover { background: #f3f4f6; }
+    .active-theme { background: rgba(255,255,255,0.2); }
+
+    .preview-wrap { margin: 26px 0 12px; display: flex; justify-content: center; }
+    .star-preview-glow, .star-glow {
+      position: absolute; inset: 0; border-radius: 999px; background: var(--glow); filter: blur(42px); transform: scale(1.2);
+    }
+    .star-preview-box { position: relative; width: 170px; height: 170px; }
+    .star-shape {
+      width: 100%; height: 100%;
+      background: linear-gradient(135deg, var(--starA), var(--starB), var(--starC));
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+      box-shadow: 0 0 60px rgba(251,191,36,0.8);
+      position: relative;
+    }
+
+    .game-layout {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(320px, .8fr);
+      gap: 20px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1050px) { .game-layout { grid-template-columns: 1fr; } }
+
+    .card { padding: 20px; }
+    .header-row { display: flex; justify-content: space-between; gap: 14px; align-items: center; }
+    .title-row { display: flex; gap: 12px; align-items: center; }
+    .title-icon {
+      width: 52px; height: 52px; border-radius: 18px; background: rgba(255,255,255,0.1);
+      display: grid; place-items: center; font-size: 1.7rem;
+    }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .subtle { color: var(--muted); font-size: .95rem; }
+
+    .stats-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 12px;
+    }
+    @media (max-width: 800px) { .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+    .stat-box {
+      background: rgba(255,255,255,0.1);
+      border-radius: 18px;
+      padding: 14px;
+      min-height: 88px;
+    }
+    .stat-label { color: var(--muted); font-size: .85rem; margin-bottom: 6px; }
+    .stat-value { font-size: 1.9rem; font-weight: 900; }
+
+    .arena {
+      margin-top: 18px;
+      min-height: 680px;
+      border-radius: 28px;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+      position: relative;
+      overflow: hidden;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .top-banner, .mid-banner {
+      position: absolute; left: 50%; transform: translateX(-50%); z-index: 16;
+      padding: 10px 16px; border-radius: 18px; background: rgba(0,0,0,0.42); border: 1px solid var(--border); font-weight: 900;
+    }
+    .top-banner { top: 16px; }
+    .mid-banner { top: 56px; font-size: .82rem; letter-spacing: .22em; text-transform: uppercase; }
+
+    .floating {
+      position: absolute; z-index: 18; font-weight: 900; pointer-events: none;
+      animation: floatUp .9s ease-out forwards;
+    }
+    @keyframes floatUp {
+      from { transform: translate(-50%, 0); opacity: 1; }
+      to { transform: translate(-50%, -42px); opacity: 0; }
+    }
+
+    .pet {
+      position: absolute; left: 28px; top: 130px; font-size: 3rem; z-index: 12;
+      animation: petBob 2.4s ease-in-out infinite;
+    }
+    @keyframes petBob {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+      100% { transform: translateY(0px); }
+    }
+
+    .drone, .orbiter, .meteor, .splitter, .gold-star, .gold-meteor {
+      position: absolute; z-index: 12;
+      user-select: none;
+    }
+    .drone { font-size: 2.1rem; animation: bounce 2s infinite; }
+    .orbiter { left: 50%; top: 50%; pointer-events: none; }
+    .orbiter-inner { position: absolute; left: 50%; top: 0; transform: translateX(-50%); font-size: 2rem; }
+    @keyframes orbitSpin {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .boss-box {
+      position: absolute; left: 50%; top: 100px; transform: translateX(-50%);
+      width: min(72%, 520px); z-index: 13; background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(248,113,113,0.34); border-radius: 18px; padding: 12px;
+    }
+    .bar { height: 16px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #f59e0b); width: 0%; transition: width .18s linear; }
+    .progress-small { height: 12px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; width: min(420px, 86vw); }
+    .progress-small > div { height: 100%; background: linear-gradient(90deg, #60a5fa, #a78bfa); width: 0%; }
+
+    .star-btn {
+      position: relative;
+      width: 230px; height: 230px; border: none; background: transparent; z-index: 14;
+    }
+    .star-btn:active { transform: scale(.96); }
+    .star-btn.pop { transform: scale(1.08); }
+    .star-btn .star-glow { inset: 16px; }
+    .star-core {
+      position: relative;
+      width: 100%; height: 100%;
+      background: linear-gradient(135deg, var(--starA), var(--starB), var(--starC));
+      clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+      box-shadow: 0 0 60px rgba(251,191,36,0.8);
+      transition: transform .3s ease;
+    }
+    .spin .star-core { transform: rotate(360deg); }
+    .star-core::before {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.95), rgba(255,255,255,0.15) 28%, transparent 55%);
+    }
+
+    .bottom-readout { position: relative; z-index: 14; text-align: center; }
+    .mini-line { color: rgba(255,255,255,0.84); font-size: .95rem; }
+
+    .panel-stack { display: flex; flex-direction: column; gap: 20px; }
+    .scroll-panel { max-height: 780px; overflow: auto; padding-right: 4px; }
+    .section-title { font-size: 1.45rem; font-weight: 900; margin-bottom: 10px; }
+    .soft-title { font-size: .9rem; color: var(--muted); margin-bottom: 10px; }
+
+    .item-box {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .item-name { font-weight: 800; }
+    .item-desc, .item-meta { color: var(--muted); font-size: .85rem; margin-top: 3px; }
+
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+    @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+    .tile {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); border-radius: 18px; padding: 14px;
+    }
+    .tile.green { background: rgba(52, 211, 153, 0.12); border-color: rgba(110,231,183,0.25); }
+
+    .chip { padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.10); font-size: .82rem; }
+    .flash-overlay {
+      position: absolute; inset: 0; background: rgba(252, 165, 165, 0.16); z-index: 15; pointer-events: none; animation: pulse .18s linear;
+    }
+    @keyframes pulse { from { opacity: 1; } to { opacity: 0; } }
+
+    .upgrade-burst {
+      position: absolute; inset: 0; z-index: 17; display: grid; place-items: center; pointer-events: none;
+    }
+    .upgrade-burst .bubble {
+      padding: 12px 16px; border-radius: 18px; background: rgba(2,6,23,.82); border: 1px solid rgba(255,255,255,0.20); font-weight: 900; animation: bounce .9s ease;
+    }
+
+    .station-pop, .reactor-pop, .good-pop, .jackpot-pop, .buff-pop {
+      position: absolute; z-index: 17; pointer-events: none;
+      animation: bounce 1.2s ease;
+    }
+    .station-pop { top: 18px; right: 18px; font-size: 3.2rem; }
+    .reactor-pop { top: 24px; left: 18px; font-size: 3.2rem; }
+    .good-pop { bottom: 24px; left: 50%; transform: translateX(-50%); background: #34d399; color: #111827; padding: 10px 16px; border-radius: 18px; border: 4px solid rgba(255,255,255,.6); font-weight: 900; }
+    .jackpot-pop { top: 84px; left: 50%; transform: translateX(-50%); background: #fde047; color: #111827; padding: 10px 16px; border-radius: 18px; border: 4px solid rgba(255,255,255,.6); font-weight: 900; }
+    .buff-pop {
+      inset: 0; display: grid; place-items: center;
+    }
+    .buff-pop-inner {
+      width: 150px; height: 150px; border-radius: 999px; background: linear-gradient(135deg, #fde047, #fb923c, #ef4444);
+      border: 4px solid rgba(255,255,255,.55); display: grid; place-items: center; color: #111827; box-shadow: 0 0 40px rgba(251,191,36,0.8);
+      font-weight: 900; text-align: center;
+    }
+
+    .menu-actions { margin-top: 24px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div id="app" class="app stars-bg">
+    <div id="menuScreen" class="menu-wrap">
+      <div class="menu-card">
+        <div id="menuIcon" style="font-size: 3.8rem;">🌌</div>
+        <h1 class="menu-title">Cosmic Clicker</h1>
+        <p class="menu-sub">Now with combos, crits, bosses, skill tree, fusions, pets, wheel spins, achievements, and more upgrades.</p>
+        <div class="preview-wrap">
+          <div class="star-preview-box">
+            <div class="star-preview-glow"></div>
+            <div class="star-shape"></div>
+          </div>
+        </div>
+        <div class="soft-title">Choose a theme</div>
+        <div id="menuThemes" class="theme-list"></div>
+        <div class="menu-actions">
+          <button id="playBtn" class="primary-btn">PLAY</button>
+          <button id="resetBtn">RESET SAVE</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="gameScreen" class="hidden">
+      <div class="game-layout">
+        <div class="panel-stack">
+          <div class="card">
+            <div class="header-row">
+              <div class="title-row">
+                <div id="gameIcon" class="title-icon">🌌</div>
+                <div>
+                  <h2>Cosmic Clicker</h2>
+                  <p class="subtle">Stage: <span id="stageName">Tiny Space</span></p>
+                </div>
+              </div>
+              <div class="header-actions">
+                <button id="soundBtn">🔊</button>
+                <button id="statsBtn">Stats</button>
+                <button id="achievementsBtn">Achievements</button>
+                <button id="skillsBtn">Skills</button>
+                <button id="homeBtn">Home</button>
+              </div>
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat-box"><div class="stat-label">Energy</div><div id="energyStat" class="stat-value">0</div></div>
+              <div class="stat-box"><div class="stat-label">Click</div><div id="clickStat" class="stat-value">1</div></div>
+              <div class="stat-box"><div class="stat-label">Auto/sec</div><div id="autoStat" class="stat-value">0</div></div>
+              <div class="stat-box"><div class="stat-label">Rebirths</div><div id="rebirthStat" class="stat-value">0</div></div>
+            </div>
+
+            <div class="arena" id="arena">
+              <div id="flashOverlay" class="flash-overlay hidden"></div>
+              <div id="topBanner" class="top-banner hidden"></div>
+              <div id="midBanner" class="mid-banner hidden"></div>
+              <div id="bossBox" class="boss-box hidden">
+                <div style="display:flex;justify-content:space-between;gap:10px;font-size:.9rem;font-weight:800;margin-bottom:8px;">
+                  <span id="bossName"></span>
+                  <span id="bossHPText"></span>
+                </div>
+                <div class="bar"><div id="bossBar" class="bar-fill"></div></div>
+                <div id="bossExtra" class="subtle" style="margin-top:8px;"></div>
+              </div>
+
+              <div id="floatingLayer"></div>
+              <div id="pet" class="pet">🤖</div>
+              <div id="droneLayer"></div>
+              <div id="orbitLayer"></div>
+              <div id="eventLayer"></div>
+              <div id="splitterLayer"></div>
+
+              <div style="position:relative;z-index:14;text-align:center;">
+                <div style="font-size:.9rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.66);">Level <span id="levelText">1</span></div>
+                <div class="progress-small" style="margin-top:10px;"><div id="levelBar"></div></div>
+                <div class="subtle" style="margin-top:8px;"><span id="levelRemain">100</span> clicks to next level</div>
+              </div>
+
+              <button id="starBtn" class="star-btn">
+                <div class="star-glow"></div>
+                <div class="star-core"></div>
+              </button>
+
+              <div class="bottom-readout">
+                <div class="mini-line">Total taps: <span id="tapCount">0</span></div>
+                <div class="mini-line">Mini Drones active: <span id="droneCount">0</span></div>
+                <div class="mini-line">Orbital Stations active: <span id="stationCount">0</span></div>
+                <div class="mini-line">Combo x<span id="comboMult">1.00</span> • Chain: <span id="comboCount">0</span></div>
+                <div class="mini-line">Crit chance: <span id="critChance">8</span>%</div>
+                <div class="mini-line">Pet bonus: x<span id="petBonus">1.00</span></div>
+                <div id="challengeReadout" class="mini-line hidden">Challenge tier <span id="challengeTier">0</span> • <span id="challengeTime">0</span>s survived</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="statsPanel" class="card hidden">
+            <div class="section-title">Stats Screen</div>
+            <div class="two-col" id="statsGrid"></div>
+          </div>
+
+          <div id="achievementsPanel" class="card hidden">
+            <div class="section-title">Achievement Wall</div>
+            <div class="two-col" id="achievementGrid"></div>
+          </div>
+
+          <div id="skillsPanel" class="card hidden">
+            <div class="section-title">Skill Tree</div>
+            <div class="soft-title">Skill points: <span id="skillPointText">0</span></div>
+            <div class="two-col" id="skillGrid"></div>
+          </div>
+        </div>
+
+        <div class="panel-stack">
+          <div class="card">
+            <div class="section-title">Upgrade Shop</div>
+            <div class="soft-title">Theme</div>
+            <div id="gameThemes" class="theme-list" style="justify-content:flex-start;margin-top:0;margin-bottom:14px;"></div>
+            <div id="shopList" class="scroll-panel"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">Fusion Lab</div>
+            <div id="fusionList"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">Specials</div>
+            <div class="item-box">
+              <div><div class="item-name">Treasure Chest</div><div class="item-desc">Free reward every 30 seconds</div></div>
+              <button id="chestBtn">Open</button>
+            </div>
+            <div class="item-box">
+              <div><div class="item-name">Lucky Wheel</div><div class="item-desc">Spin for random rewards</div></div>
+              <button id="wheelBtn">Spin</button>
+            </div>
+            <div class="item-box">
+              <div><div class="item-name">Rebirth</div><div class="item-desc">Reset progress for a permanent boost and skill point</div><div id="rebirthReq" class="item-meta">Need 10K energy</div></div>
+              <button id="rebirthBtn">Rebirth</button>
+            </div>
+            <div class="item-box">
+              <div><div class="item-name">Endless Challenge</div><div class="item-desc">Difficulty ramps every 30 seconds</div></div>
+              <button id="challengeBtn">Start</button>
+            </div>
+            <div class="item-box">
+              <div><div class="item-name">Game Controls</div><div class="item-desc">Reset just the run or wipe everything</div></div>
+              <div class="chip-row">
+                <button id="resetRunBtn">Reset Run</button>
+                <button id="resetAllBtn">Full Reset</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const baseUpgrades = [
+      { id: "power", name: "Stronger Click", description: "+1 per manual click", baseCost: 25, type: "click", amount: 1 },
+      { id: "drone", name: "Mini Drone", description: "+1 per second", baseCost: 60, type: "auto", amount: 1 },
+      { id: "reactor", name: "Star Reactor", description: "+5 per second", baseCost: 300, type: "auto", amount: 5 },
+      { id: "burst", name: "Burst Tap", description: "+5 per manual click", baseCost: 450, type: "click", amount: 5 },
+      { id: "station", name: "Orbital Station", description: "+20 per second", baseCost: 1500, type: "auto", amount: 20 },
+      { id: "miner", name: "Quantum Miner", description: "+40 per second", baseCost: 3200, type: "auto", amount: 40 },
+      { id: "core", name: "Nova Core", description: "+18 per manual click", baseCost: 5200, type: "click", amount: 18 },
+      { id: "lance", name: "Solar Lance", description: "+90 per second", baseCost: 9000, type: "auto", amount: 90 },
+      { id: "prism", name: "Prism Gloves", description: "+35 per manual click", baseCost: 12000, type: "click", amount: 35 },
+      { id: "engine", name: "Galaxy Engine", description: "+220 per second", baseCost: 24000, type: "auto", amount: 220 },
+    ];
+
+    const skillTreeBase = [
+      { id: "critMastery", name: "Crit Mastery", description: "+4% crit chance", max: 3 },
+      { id: "comboCore", name: "Combo Core", description: "Longer combo timer", max: 3 },
+      { id: "discountDrive", name: "Discount Drive", description: "Cheaper upgrades", max: 3 },
+      { id: "treasureMind", name: "Treasure Mind", description: "Better chest rewards", max: 3 },
+      { id: "bossHunter", name: "Boss Hunter", description: "More boss rewards", max: 3 },
+      { id: "luckyOrbit", name: "Lucky Orbit", description: "Better lucky wheel odds", max: 3 },
+    ];
+
+    const themes = {
+      cosmic: { name: "Cosmic", bg1: "#020617", bg2: "#312e81", bg3: "#0f172a", panel: "rgba(255,255,255,0.08)", panel2: "rgba(255,255,255,0.05)", border: "rgba(255,255,255,0.12)", glow: "rgba(253,224,71,0.28)", starA: "#fde68a", starB: "#f59e0b", starC: "#f97316", icon: "🌌", pet: "🤖", meteor: "☄️", eventText: "Starlight surge" },
+      neon: { name: "Neon Galaxy", bg1: "#000000", bg2: "#4a044e", bg3: "#083344", panel: "rgba(236,72,153,0.12)", panel2: "rgba(34,211,238,0.06)", border: "rgba(103,232,249,0.2)", glow: "rgba(232,121,249,0.35)", starA: "#67e8f9", starB: "#e879f9", starC: "#8b5cf6", icon: "🪩", pet: "👾", meteor: "💠", eventText: "Glitch burst" },
+      lava: { name: "Lava Space", bg1: "#000000", bg2: "#450a0a", bg3: "#7c2d12", panel: "rgba(249,115,22,0.12)", panel2: "rgba(239,68,68,0.06)", border: "rgba(253,186,116,0.18)", glow: "rgba(251,146,60,0.34)", starA: "#fde68a", starB: "#f97316", starC: "#b91c1c", icon: "🌋", pet: "🐉", meteor: "🔥", eventText: "Heat spike" },
+      candy: { name: "Candy Cosmos", bg1: "#f9a8d4", bg2: "#d946ef", bg3: "#38bdf8", panel: "rgba(255,255,255,0.20)", panel2: "rgba(255,255,255,0.14)", border: "rgba(255,255,255,0.26)", glow: "rgba(251,207,232,0.42)", starA: "#fbcfe8", starB: "#f0abfc", starC: "#67e8f9", icon: "🍬", pet: "🧸", meteor: "🍭", eventText: "Sugar rush" },
+      blackhole: { name: "Black Hole", bg1: "#000000", bg2: "#020617", bg3: "#3b0764", panel: "rgba(15,23,42,0.38)", panel2: "rgba(0,0,0,0.25)", border: "rgba(196,181,253,0.18)", glow: "rgba(168,85,247,0.30)", starA: "#cbd5e1", starB: "#8b5cf6", starC: "#000000", icon: "🕳️", pet: "🦊", meteor: "🪐", eventText: "Void ripple" },
+    };
+
+    const stages = ["Tiny Space", "Star Field", "Nebula Zone", "Galaxy Core", "Empire Mode", "Celestial Dynasty"];
+    const bossTemplates = [
+      { name: "Iron Asteroid", power: "shield" },
+      { name: "Crystal Comet", power: "speed" },
+      { name: "Void Rock", power: "drain" },
+      { name: "Titan Meteor", power: "splitter" },
+      { name: "Omega Core", power: "rage" },
+    ];
+    const achievementList = [
+      { id: "click100", name: "100 Clicks", reward: "+5% click", check: (s) => s.totalClicks >= 100 },
+      { id: "firstCrit", name: "First Crit", reward: "+2% crit", check: (s) => s.critCount >= 1 },
+      { id: "combo25", name: "Combo 25", reward: "+5% combo", check: (s) => s.bestCombo >= 25 },
+      { id: "boss3", name: "Beat 3 Bosses", reward: "+10% boss reward", check: (s) => s.bossesBeaten >= 3 },
+      { id: "rebirth1", name: "First Rebirth", reward: "+10% all gains", check: (s) => s.rebirths >= 1 },
+      { id: "jackpot5", name: "5 Jackpots", reward: "+10% jackpot", check: (s) => s.jackpots >= 5 },
+      { id: "fusion1", name: "First Fusion", reward: "+10% auto", check: (s) => s.fusionsUnlocked >= 1 },
+      { id: "wheel3", name: "Wheel Spinner", reward: "+10% chest", check: (s) => s.wheelsSpun >= 3 },
+    ];
+    const dronePositions = [
+      [10, 8], [82, 10], [12, 74], [82, 78], [0, 50], [94, 33], [33, 84], [52, 20], [70, 88], [26, 26], [72, 26], [60, 12]
+    ];
+    const orbitConfigs = [
+      { size: 250, duration: 10 }, { size: 290, duration: 14 }, { size: 330, duration: 18 }, { size: 370, duration: 22 }
+    ];
+
+    const state = {
+      started: false,
+      theme: "cosmic",
+      energy: 0,
+      totalClicks: 0,
+      manualPower: 1,
+      autoPower: 0,
+      owned: {},
+      rebirths: 0,
+      skillPoints: 0,
+      skills: {},
+      soundOn: true,
+      combo: 0,
+      comboTimer: 0,
+      spinStar: false,
+      pulse: false,
+      critFlash: false,
+      floating: [],
+      upgradeBurst: "",
+      buffPop: false,
+      stationPop: false,
+      reactorPop: false,
+      goodPop: false,
+      jackpotPop: false,
+      eventLabel: "",
+      showGoldenStar: false,
+      goldenStarPos: { top: 20, left: 20 },
+      meteorShower: false,
+      meteorHits: 0,
+      goldenMeteor: false,
+      showChestReady: false,
+      lastChestClaim: 0,
+      wheelReady: true,
+      wheelResult: "",
+      bossActive: false,
+      bossName: "",
+      bossPower: "",
+      bossHP: 0,
+      bossMaxHP: 0,
+      bossReward: 0,
+      bossTimer: 0,
+      bossMessage: "",
+      lastBossSpawnClickMark: 0,
+      miniSplitters: 0,
+      challengeMode: false,
+      challengeTime: 0,
+      challengeTier: 0,
+      showStats: false,
+      showAchievements: false,
+      showSkills: false,
+      stats: {
+        lifetimeEnergy: 0,
+        bestCombo: 0,
+        bossesBeaten: 0,
+        critCount: 0,
+        jackpots: 0,
+        wheelsSpun: 0,
+        fusionsUnlocked: 0,
+        rebirths: 0,
+      },
+      achievements: {},
+    };
+
+    let loopInterval = null;
+    let eventTimers = [];
+    let comboTimeout = null;
+    let audioCtx = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function format(n) {
+      if (n < 1000) return Math.floor(n).toString();
+      if (n < 1000000) return (n / 1000).toFixed(1) + "K";
+      if (n < 1000000000) return (n / 1000000).toFixed(1) + "M";
+      return (n / 1000000000).toFixed(1) + "B";
+    }
+
+    function activeTheme() { return themes[state.theme]; }
+    function skillLevel(id) { return state.skills[id] || 0; }
+
+    function achievementCount() {
+      return Object.values(state.achievements).filter(Boolean).length;
+    }
+
+    function derived() {
+      const achCount = achievementCount();
+      const achievementAllBoost = 1 + achCount * 0.02;
+      const fusionUnlocked = {
+        plasmaSwarm: (state.owned.drone || 0) >= 5 && (state.owned.reactor || 0) >= 3,
+        supernovaPunch: (state.owned.power || 0) >= 5 && (state.owned.burst || 0) >= 3,
+        orbitalLaserRing: (state.owned.station || 0) >= 3 && (state.owned.reactor || 0) >= 5,
+      };
+      const fusionBonusAuto = (fusionUnlocked.plasmaSwarm ? 50 : 0) + (fusionUnlocked.orbitalLaserRing ? 120 : 0);
+      const fusionBonusClick = fusionUnlocked.supernovaPunch ? 35 : 0;
+      const rebirthBoost = 1 + state.rebirths * 0.25;
+      const critChance = Math.min(0.5, 0.08 + state.rebirths * 0.02 + skillLevel("critMastery") * 0.04 + (state.achievements.firstCrit ? 0.02 : 0));
+      const comboMultiplier = (1 + Math.min(6, state.combo * 0.08)) * (state.achievements.combo25 ? 1.05 : 1);
+      const petBonus = 1 + Math.min(0.6, (state.owned.beacon || 0) * 0.05);
+      const challengeMultiplier = state.challengeMode ? 1 + state.challengeTier * 0.25 : 1;
+      const challengeEnemyBoost = state.challengeMode ? 1 + state.challengeTier * 0.4 : 1;
+      const clickAchievementBoost = state.achievements.click100 ? 1.05 : 1;
+      const fusionAutoBoost = state.achievements.fusion1 ? 1.1 : 1;
+      const jackpotBoost = state.achievements.jackpot5 ? 1.1 : 1;
+      const chestBoost = state.achievements.wheel3 ? 1.1 : 1;
+      const bossRewardBoost = state.achievements.boss3 ? 1.1 : 1;
+      const stageIndex = Math.min(stages.length - 1, Math.floor((state.energy + state.totalClicks * 10) / 7000));
+      const level = Math.floor(state.totalClicks / 100) + 1;
+      const nextLevelProgress = state.totalClicks % 100;
+      return {
+        achievementAllBoost, fusionUnlocked, fusionBonusAuto, fusionBonusClick, rebirthBoost, critChance,
+        comboMultiplier, petBonus, challengeMultiplier, challengeEnemyBoost, clickAchievementBoost,
+        fusionAutoBoost, jackpotBoost, chestBoost, bossRewardBoost, stageIndex, level, nextLevelProgress
+      };
+    }
+
+    function playBeep(freq = 440, duration = 0.05, type = "sine", volume = 0.03) {
+      if (!state.soundOn) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtx) audioCtx = new AudioCtx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.value = volume;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function setTheme(key) {
+      state.theme = key;
+      const t = activeTheme();
+      document.documentElement.style.setProperty("--bg1", t.bg1);
+      document.documentElement.style.setProperty("--bg2", t.bg2);
+      document.documentElement.style.setProperty("--bg3", t.bg3);
+      document.documentElement.style.setProperty("--panel", t.panel);
+      document.documentElement.style.setProperty("--panel2", t.panel2);
+      document.documentElement.style.setProperty("--border", t.border);
+      document.documentElement.style.setProperty("--glow", t.glow);
+      document.documentElement.style.setProperty("--starA", t.starA);
+      document.documentElement.style.setProperty("--starB", t.starB);
+      document.documentElement.style.setProperty("--starC", t.starC);
+      $("menuIcon").textContent = t.icon;
+      $("gameIcon").textContent = t.icon;
+      $("pet").textContent = t.pet;
+      renderThemeButtons();
+      render();
+    }
+
+    function renderThemeButtons() {
+      const renderList = (elId) => {
+        const wrap = $(elId);
+        wrap.innerHTML = "";
+        Object.entries(themes).forEach(([key, value]) => {
+          const b = document.createElement("button");
+          b.textContent = value.name;
+          if (state.theme === key) b.classList.add("active-theme");
+          b.onclick = () => setTheme(key);
+          wrap.appendChild(b);
+        });
+      };
+      renderList("menuThemes");
+      renderList("gameThemes");
+    }
+
+    function addFloatingText(text, x = 50, y = 50, color = "#fde68a") {
+      const id = `${Date.now()}-${Math.random()}`;
+      state.floating.push({ id, text, x, y, color });
+      setTimeout(() => {
+        state.floating = state.floating.filter((f) => f.id !== id);
+        renderFloating();
+      }, 900);
+      renderFloating();
+    }
+
+    function renderFloating() {
+      const layer = $("floatingLayer");
+      layer.innerHTML = "";
+      state.floating.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "floating";
+        div.style.left = item.x + "%";
+        div.style.top = item.y + "%";
+        div.style.color = item.color;
+        div.textContent = item.text;
+        layer.appendChild(div);
+      });
+    }
+
+    function setQuickMessage(text, ms = 1800) {
+      state.bossMessage = text;
+      renderBanners();
+      if (ms) setTimeout(() => { state.bossMessage = ""; renderBanners(); }, ms);
+    }
+
+    function renderBanners() {
+      const top = $("topBanner");
+      const mid = $("midBanner");
+      if (state.bossMessage) {
+        top.textContent = state.bossMessage;
+        top.classList.remove("hidden");
+      } else top.classList.add("hidden");
+      if (state.eventLabel) {
+        mid.textContent = state.eventLabel;
+        mid.classList.remove("hidden");
+      } else mid.classList.add("hidden");
+    }
+
+    function updateLifetimeEnergy(gain) {
+      state.stats.lifetimeEnergy += gain;
+      if (state.combo > state.stats.bestCombo) state.stats.bestCombo = state.combo;
+      state.stats.rebirths = state.rebirths;
+    }
+
+    function discountedCost(upgrade) {
+      const count = state.owned[upgrade.id] || 0;
+      const discount = 1 - skillLevel("discountDrive") * 0.06;
+      return Math.floor(upgrade.baseCost * Math.pow(1.18, count) * discount);
+    }
+
+    function resetCoreProgress(nextRebirths = state.rebirths) {
+      state.energy = 0;
+      state.totalClicks = 0;
+      state.manualPower = 1 + nextRebirths;
+      state.autoPower = 0;
+      state.owned = {};
+      state.combo = 0;
+      state.comboTimer = 0;
+      state.critFlash = false;
+      state.floating = [];
+      state.upgradeBurst = "";
+      state.buffPop = false;
+      state.stationPop = false;
+      state.reactorPop = false;
+      state.goodPop = false;
+      state.eventLabel = "";
+      state.showGoldenStar = false;
+      state.jackpotPop = false;
+      state.meteorShower = false;
+      state.meteorHits = 0;
+      state.goldenMeteor = false;
+      state.bossActive = false;
+      state.bossName = "";
+      state.bossPower = "";
+      state.bossHP = 0;
+      state.bossMaxHP = 0;
+      state.bossReward = 0;
+      state.bossMessage = "";
+      state.lastBossSpawnClickMark = 0;
+      state.miniSplitters = 0;
+      state.challengeTime = 0;
+      state.challengeTier = 0;
+      render();
+    }
+
+    function resetAll() {
+      state.rebirths = 0;
+      state.skillPoints = 0;
+      state.skills = {};
+      state.stats = { lifetimeEnergy: 0, bestCombo: 0, bossesBeaten: 0, critCount: 0, jackpots: 0, wheelsSpun: 0, fusionsUnlocked: 0, rebirths: 0 };
+      state.achievements = {};
+      state.lastChestClaim = 0;
+      state.showChestReady = false;
+      state.wheelReady = true;
+      resetCoreProgress(0);
+      render();
+    }
+
+    function fusionUnlocked() {
+      const d = derived();
+      const total = [d.fusionUnlocked.plasmaSwarm, d.fusionUnlocked.supernovaPunch, d.fusionUnlocked.orbitalLaserRing].filter(Boolean).length;
+      state.stats.fusionsUnlocked = Math.max(state.stats.fusionsUnlocked, total);
+      return d.fusionUnlocked;
+    }
+
+    function startLoops() {
+      stopLoops();
+      loopInterval = setInterval(() => {
+        const d = derived();
+        const passive = (state.autoPower + d.fusionBonusAuto) * d.rebirthBoost * d.fusionAutoBoost * d.petBonus * d.achievementAllBoost;
+        const challengePenalty = state.challengeMode ? 1 / (1 + state.challengeTier * 0.08) : 1;
+        const gain = Math.floor(passive * challengePenalty);
+        if (gain > 0) {
+          state.energy += gain;
+          updateLifetimeEnergy(gain);
+        }
+        if (state.comboTimer > 0) state.comboTimer--;
+        else if (state.combo > 0) state.combo = 0;
+        if (state.challengeMode) {
+          state.challengeTime++;
+          state.challengeTier = Math.floor(state.challengeTime / 30);
+        }
+        if (state.bossActive && state.bossPower === "drain") state.combo = Math.max(0, state.combo - 1);
+        if (state.bossActive && state.bossPower === "speed") {
+          state.bossTimer = Math.max(0, state.bossTimer - 1);
+          if (state.bossTimer === 0) {
+            state.bossActive = false;
+            setQuickMessage("BOSS ESCAPED", 1500);
+          }
+        }
+        maybeSpawnBoss();
+        maybeUnlockAchievements();
+        render();
+      }, 1000);
+
+      eventTimers.push(setInterval(() => {
+        state.goldenStarPos = { top: 10 + Math.random() * 70, left: 8 + Math.random() * 76 };
+        state.showGoldenStar = true;
+        state.eventLabel = activeTheme().eventText;
+        playBeep(900, 0.15, "triangle", 0.04);
+        render();
+        setTimeout(() => {
+          state.showGoldenStar = false;
+          state.eventLabel = "";
+          render();
+        }, 2200);
+      }, 26000));
+
+      eventTimers.push(setInterval(() => {
+        state.meteorHits = 0;
+        state.meteorShower = true;
+        state.goldenMeteor = Math.random() < 0.45 + skillLevel("luckyOrbit") * 0.08;
+        setQuickMessage("METEOR SHOWER!", 5000);
+        playBeep(160, 0.2, "sawtooth", 0.05);
+        render();
+        setTimeout(() => {
+          state.meteorShower = false;
+          state.goldenMeteor = false;
+          render();
+        }, 5000);
+      }, 65000));
+    }
+
+    function stopLoops() {
+      if (loopInterval) clearInterval(loopInterval);
+      loopInterval = null;
+      eventTimers.forEach(clearInterval);
+      eventTimers = [];
+    }
+
+    function maybeSpawnBoss() {
+      if (state.bossActive) return;
+      const d = derived();
+      const shouldSpawn = state.totalClicks > 0 && state.totalClicks % 150 === 0 && state.totalClicks !== state.lastBossSpawnClickMark;
+      if (!shouldSpawn) return;
+      const idx = Math.min(bossTemplates.length - 1, Math.floor(state.totalClicks / 300));
+      const tpl = bossTemplates[idx];
+      const hp = Math.floor((250 + state.totalClicks * 3) * d.rebirthBoost * d.challengeEnemyBoost);
+      state.bossName = tpl.name;
+      state.bossPower = tpl.power;
+      state.bossHP = hp;
+      state.bossMaxHP = hp;
+      state.bossReward = Math.floor(hp * 0.8 * (1 + skillLevel("bossHunter") * 0.12) * (state.achievements.boss3 ? 1.1 : 1));
+      state.bossActive = true;
+      state.bossTimer = tpl.power === "speed" ? 18 : 0;
+      state.miniSplitters = 0;
+      state.lastBossSpawnClickMark = state.totalClicks;
+      setQuickMessage(`BOSS: ${tpl.name.toUpperCase()}`);
+      playBeep(120, 0.25, "square", 0.05);
+    }
+
+    function maybeUnlockAchievements() {
+      const snapshot = { ...state.stats, totalClicks: state.totalClicks, rebirths: state.rebirths };
+      achievementList.forEach((achievement) => {
+        if (!state.achievements[achievement.id] && achievement.check(snapshot)) {
+          state.achievements[achievement.id] = true;
+          setQuickMessage(`ACHIEVEMENT: ${achievement.name}`);
+          playBeep(980, 0.18, "triangle", 0.05);
+        }
+      });
+    }
+
+    function triggerUpgradeFX(id) {
+      state.upgradeBurst = id;
+      setTimeout(() => { state.upgradeBurst = ""; renderEffects(); }, 900);
+      if (["power","burst","core","prism"].includes(id)) {
+        state.buffPop = true;
+        setTimeout(() => { state.buffPop = false; renderEffects(); }, 2000);
+      }
+      if (id === "station") {
+        state.stationPop = true;
+        setTimeout(() => { state.stationPop = false; renderEffects(); }, 2000);
+      }
+      if (["reactor","engine"].includes(id)) {
+        state.reactorPop = true;
+        setTimeout(() => { state.reactorPop = false; renderEffects(); }, 2000);
+      }
+      renderEffects();
+    }
+
+    function buyUpgrade(id) {
+      const upgrade = baseUpgrades.find((u) => u.id === id);
+      if (!upgrade) return;
+      const cost = discountedCost(upgrade);
+      if (state.energy < cost) return;
+      state.energy -= cost;
+      state.owned[id] = (state.owned[id] || 0) + 1;
+      if (upgrade.type === "click") state.manualPower += upgrade.amount;
+      else state.autoPower += upgrade.amount;
+      triggerUpgradeFX(id);
+      playBeep(580, 0.06, "sine", 0.04);
+      const allOwned = baseUpgrades.every((u) => (state.owned[u.id] || 0) > 0);
+      if (allOwned) {
+        state.goodPop = true;
+        setTimeout(() => { state.goodPop = false; renderEffects(); }, 2000);
+      }
+      fusionUnlocked();
+      maybeUnlockAchievements();
+      render();
+    }
+
+    function handleClick() {
+      const d = derived();
+      const isCrit = Math.random() < d.critChance;
+      const critMulti = isCrit ? 3 : 1;
+      const baseGain = (state.manualPower + d.fusionBonusClick) * (state.achievements.click100 ? 1.05 : 1);
+      const gain = Math.max(1, Math.floor(baseGain * d.comboMultiplier * d.rebirthBoost * critMulti * d.petBonus * d.achievementAllBoost * d.challengeMultiplier));
+      state.energy += gain;
+      updateLifetimeEnergy(gain);
+      state.totalClicks += 1;
+      state.pulse = true;
+      state.spinStar = true;
+      state.combo = Math.min(70, state.combo + 1);
+      state.stats.bestCombo = Math.max(state.stats.bestCombo, state.combo);
+      state.comboTimer = 2 + skillLevel("comboCore");
+      if (comboTimeout) clearTimeout(comboTimeout);
+      comboTimeout = setTimeout(() => { state.comboTimer = 0; }, 2100 + skillLevel("comboCore") * 350);
+
+      if (isCrit) {
+        state.critFlash = true;
+        state.stats.critCount += 1;
+        addFloatingText(`CRIT +${format(gain)}`, 50, 28, state.theme === "lava" ? "#fdba74" : "#fca5a5");
+        playBeep(720, 0.08, "square", 0.05);
+        setTimeout(() => { state.critFlash = false; renderEffects(); }, 180);
+      } else {
+        addFloatingText(`+${format(gain)}`, 50, 34, state.theme === "blackhole" ? "#c4b5fd" : "#fef9c3");
+        playBeep(440, 0.03, "triangle", 0.03);
+      }
+
+      if (state.bossActive) {
+        let damage = gain;
+        if (state.bossPower === "shield") damage = Math.floor(damage * 0.55);
+        if (state.bossPower === "rage" && state.bossHP < state.bossMaxHP * 0.4) damage = Math.floor(damage * 0.9);
+        if (state.miniSplitters > 0) damage = Math.floor(damage * 0.8);
+        state.bossHP -= damage;
+        if (state.bossPower === "splitter" && state.bossHP < state.bossMaxHP * 0.5 && state.miniSplitters === 0 && state.bossHP > 0) {
+          state.miniSplitters = 2;
+          setQuickMessage("SPLITTER SWARM!");
+        }
+        if (state.bossHP <= 0) {
+          state.energy += state.bossReward;
+          updateLifetimeEnergy(state.bossReward);
+          state.stats.bossesBeaten += 1;
+          state.bossActive = false;
+          state.miniSplitters = 0;
+          setQuickMessage(`BOSS DOWN +${format(state.bossReward)}`);
+          playBeep(980, 0.18, "triangle", 0.05);
+        }
+      }
+
+      setTimeout(() => { state.pulse = false; render(); }, 120);
+      setTimeout(() => { state.spinStar = false; render(); }, 350);
+      maybeSpawnBoss();
+      maybeUnlockAchievements();
+      render();
+    }
+
+    function hitSplitter() {
+      if (state.miniSplitters <= 0) return;
+      state.miniSplitters = Math.max(0, state.miniSplitters - 1);
+      addFloatingText("splitter down", 25 + Math.random()*50, 25 + Math.random()*30, "#a5f3fc");
+      playBeep(500, 0.04, "square", 0.03);
+      render();
+    }
+
+    function clickGoldenStar() {
+      const d = derived();
+      const jackpot = Math.max(50, Math.floor(state.manualPower * 20 * d.rebirthBoost * (state.achievements.jackpot5 ? 1.1 : 1) * d.achievementAllBoost));
+      state.energy += jackpot;
+      updateLifetimeEnergy(jackpot);
+      state.showGoldenStar = false;
+      state.jackpotPop = true;
+      state.stats.jackpots += 1;
+      addFloatingText(`JACKPOT +${format(jackpot)}`, state.goldenStarPos.left, state.goldenStarPos.top, "#fde047");
+      playBeep(1100, 0.2, "triangle", 0.05);
+      setTimeout(() => { state.jackpotPop = false; renderEffects(); }, 1500);
+      maybeUnlockAchievements();
+      render();
+    }
+
+    function clickMeteor(mult = 1) {
+      const d = derived();
+      const gain = Math.max(15, Math.floor(state.manualPower * 4 * mult * d.rebirthBoost * d.achievementAllBoost));
+      state.energy += gain;
+      updateLifetimeEnergy(gain);
+      state.meteorHits += 1;
+      addFloatingText(`${activeTheme().meteor} +${format(gain)}`, 50, 20 + Math.random()*40, "#fdba74");
+      playBeep(260, 0.05, "sawtooth", 0.04);
+      render();
+    }
+
+    function clickGoldenMeteor() {
+      const d = derived();
+      const gain = Math.max(300, Math.floor((state.manualPower + state.autoPower + 50) * 10 * d.rebirthBoost));
+      state.energy += gain;
+      updateLifetimeEnergy(gain);
+      addFloatingText(`GOLDEN METEOR +${format(gain)}`, 50, 24, "#fde047");
+      state.goldenMeteor = false;
+      playBeep(1220, 0.2, "triangle", 0.05);
+      render();
+    }
+
+    function claimChest() {
+      if (!state.showChestReady) return;
+      const d = derived();
+      const reward = Math.max(100, Math.floor((state.manualPower + state.autoPower + 20) * 8 * d.rebirthBoost * (1 + skillLevel("treasureMind") * 0.15) * (state.achievements.wheel3 ? 1.1 : 1)));
+      state.energy += reward;
+      updateLifetimeEnergy(reward);
+      state.lastChestClaim = Date.now();
+      state.showChestReady = false;
+      setQuickMessage(`TREASURE +${format(reward)}`);
+      playBeep(1040, 0.18, "triangle", 0.05);
+      setTimeout(() => { state.showChestReady = true; render(); }, 30000);
+      render();
+    }
+
+    function spinWheel() {
+      if (!state.wheelReady) return;
+      const d = derived();
+      const weightedLuck = skillLevel("luckyOrbit") * 0.03;
+      const roll = Math.random();
+      state.wheelReady = false;
+      state.stats.wheelsSpun += 1;
+      let rewardText = "Mini prize";
+      if (roll < 0.18 + weightedLuck) {
+        const gain = Math.floor((state.manualPower + 50) * 12 * d.rebirthBoost);
+        state.energy += gain;
+        updateLifetimeEnergy(gain);
+        rewardText = `Energy +${format(gain)}`;
+      } else if (roll < 0.34 + weightedLuck) {
+        state.manualPower += 12;
+        rewardText = "+12 click power";
+      } else if (roll < 0.5 + weightedLuck) {
+        state.autoPower += 45;
+        rewardText = "+45 auto power";
+      } else if (roll < 0.64 + weightedLuck) {
+        state.showChestReady = true;
+        rewardText = "Instant chest";
+      } else if (roll < 0.78 + weightedLuck) {
+        state.showGoldenStar = true;
+        rewardText = "Golden star summon";
+      } else if (roll < 0.9 + weightedLuck) {
+        state.meteorShower = true;
+        rewardText = "Meteor storm";
+        setTimeout(() => { state.meteorShower = false; render(); }, 4000);
+      } else {
+        const gain = Math.floor((state.manualPower + state.autoPower + 100) * 25 * d.rebirthBoost);
+        state.energy += gain;
+        updateLifetimeEnergy(gain);
+        rewardText = `MEGA JACKPOT +${format(gain)}`;
+      }
+      state.wheelResult = rewardText;
+      setQuickMessage(`WHEEL: ${rewardText}`);
+      playBeep(760, 0.15, "triangle", 0.05);
+      setTimeout(() => { state.wheelReady = true; render(); }, 45000);
+      maybeUnlockAchievements();
+      render();
+    }
+
+    function handleRebirth() {
+      const req = 10000 * (state.rebirths + 1);
+      if (state.energy < req) return;
+      const next = state.rebirths + 1;
+      state.rebirths = next;
+      state.skillPoints += 1;
+      state.stats.rebirths = next;
+      resetCoreProgress(next);
+      setQuickMessage("REBIRTH BOOST UNLOCKED");
+      playBeep(880, 0.2, "triangle", 0.05);
+      maybeUnlockAchievements();
+      render();
+    }
+
+    function upgradeSkill(id) {
+      const skill = skillTreeBase.find((s) => s.id === id);
+      if (!skill) return;
+      const level = state.skills[id] || 0;
+      if (state.skillPoints <= 0 || level >= skill.max) return;
+      state.skills[id] = level + 1;
+      state.skillPoints -= 1;
+      setQuickMessage(`${skill.name} upgraded`);
+      playBeep(680, 0.08, "triangle", 0.04);
+      render();
+    }
+
+    function toggleChallenge() {
+      state.challengeMode = !state.challengeMode;
+      if (!state.challengeMode) {
+        state.challengeTime = 0;
+        state.challengeTier = 0;
+      }
+      render();
+    }
+
+    function renderEffects() {
+      $("flashOverlay").classList.toggle("hidden", !state.critFlash);
+      renderBanners();
+      const arena = $("arena");
+      arena.querySelectorAll(".upgrade-burst,.station-pop,.reactor-pop,.good-pop,.jackpot-pop,.buff-pop").forEach((n) => n.remove());
+      if (state.upgradeBurst) {
+        const map = {
+          drone: "DRONE DEPLOYED", power: "POWER UP", burst: "BURST BOOST", reactor: "REACTOR ONLINE", station: "STATION LAUNCHED",
+          miner: "MINER ONLINE", core: "CORE CHARGED", lance: "LANCE FIRING", prism: "PRISM SPARK", engine: "ENGINE IGNITION"
+        };
+        const wrap = document.createElement("div"); wrap.className = "upgrade-burst";
+        wrap.innerHTML = `<div class="bubble">${map[state.upgradeBurst] || "UPGRADE"}</div>`;
+        arena.appendChild(wrap);
+      }
+      if (state.stationPop) {
+        const d = document.createElement("div"); d.className = "station-pop"; d.textContent = "🛰️"; arena.appendChild(d);
+      }
+      if (state.reactorPop) {
+        const d = document.createElement("div"); d.className = "reactor-pop"; d.textContent = "🌟⚛️"; arena.appendChild(d);
+      }
+      if (state.goodPop) {
+        const d = document.createElement("div"); d.className = "good-pop"; d.textContent = "GOOD JOB!"; arena.appendChild(d);
+      }
+      if (state.jackpotPop) {
+        const d = document.createElement("div"); d.className = "jackpot-pop"; d.textContent = "JACKPOT!"; arena.appendChild(d);
+      }
+      if (state.buffPop) {
+        const d = document.createElement("div"); d.className = "buff-pop";
+        d.innerHTML = `<div class="buff-pop-inner"><div><div style="font-size:3rem;">💪</div><div style="font-size:.82rem;">BUFF CLICKER</div></div></div>`;
+        arena.appendChild(d);
+      }
+    }
+
+    function renderArenaExtras() {
+      const d = derived();
+      const droneLayer = $("droneLayer");
+      droneLayer.innerHTML = "";
+      const drones = Math.min(state.owned.drone || 0, 12);
+      for (let i = 0; i < drones; i++) {
+        const el = document.createElement("div");
+        el.className = "drone";
+        el.textContent = "🛸";
+        el.style.left = dronePositions[i][0] + "%";
+        el.style.top = dronePositions[i][1] + "%";
+        el.style.animationDelay = (i * .12) + "s";
+        droneLayer.appendChild(el);
+      }
+
+      const orbitLayer = $("orbitLayer");
+      orbitLayer.innerHTML = "";
+      const stations = Math.min(state.owned.station || 0, 4);
+      for (let i = 0; i < stations; i++) {
+        const wrap = document.createElement("div");
+        wrap.className = "orbiter";
+        wrap.style.width = orbitConfigs[i].size + "px";
+        wrap.style.height = orbitConfigs[i].size + "px";
+        wrap.style.animation = `orbitSpin ${orbitConfigs[i].duration}s linear infinite`;
+        wrap.innerHTML = `<div class="orbiter-inner">🛰️</div>`;
+        orbitLayer.appendChild(wrap);
+      }
+
+      const eventLayer = $("eventLayer");
+      eventLayer.innerHTML = "";
+      if (state.showGoldenStar) {
+        const g = document.createElement("button");
+        g.className = "gold-star";
+        g.textContent = "⭐";
+        g.style.left = state.goldenStarPos.left + "%";
+        g.style.top = state.goldenStarPos.top + "%";
+        g.style.fontSize = "3rem";
+        g.style.background = "transparent";
+        g.style.border = "none";
+        g.style.animation = "orbitSpin 1.4s linear infinite";
+        g.onclick = clickGoldenStar;
+        eventLayer.appendChild(g);
+      }
+      if (state.meteorShower) {
+        const meteors = [
+          [8,8,1],[84,16,1.2],[16,76,1],[84,84,1.4],[25,50,1.1],[74,33,1.3]
+        ];
+        meteors.forEach(([l,t,m]) => {
+          const b = document.createElement("button");
+          b.className = "meteor";
+          b.textContent = activeTheme().meteor;
+          b.style.left = l + "%";
+          b.style.top = t + "%";
+          b.style.fontSize = (m > 1.2 ? 3.1 : 2.5) + "rem";
+          b.style.background = "transparent";
+          b.style.border = "none";
+          b.style.animation = "bounce 1.2s infinite";
+          b.onclick = () => clickMeteor(m);
+          eventLayer.appendChild(b);
+        });
+        if (state.goldenMeteor) {
+          const gm = document.createElement("button");
+          gm.className = "gold-meteor";
+          gm.textContent = "🌠";
+          gm.style.right = "24px";
+          gm.style.top = "50%";
+          gm.style.fontSize = "3.2rem";
+          gm.style.background = "transparent";
+          gm.style.border = "none";
+          gm.style.animation = "orbitSpin 1.3s linear infinite";
+          gm.onclick = clickGoldenMeteor;
+          eventLayer.appendChild(gm);
+        }
+      }
+
+      const splitterLayer = $("splitterLayer");
+      splitterLayer.innerHTML = "";
+      for (let i = 0; i < state.miniSplitters; i++) {
+        const s = document.createElement("button");
+        s.className = "splitter";
+        s.textContent = "🪨";
+        s.style.left = (i === 0 ? 14 : 82) + "%";
+        s.style.bottom = (i === 0 ? 20 : 26) + "%";
+        s.style.background = "transparent";
+        s.style.border = "none";
+        s.style.fontSize = "2.2rem";
+        s.onclick = hitSplitter;
+        splitterLayer.appendChild(s);
+      }
+
+      const bossBox = $("bossBox");
+      if (state.bossActive) {
+        bossBox.classList.remove("hidden");
+        $("bossName").textContent = `${state.bossName} • ${state.bossPower}`;
+        $("bossHPText").textContent = `${format(Math.max(0,state.bossHP))} / ${format(state.bossMaxHP)}`;
+        $("bossBar").style.width = (state.bossMaxHP ? Math.max(0, state.bossHP / state.bossMaxHP) * 100 : 0) + "%";
+        $("bossExtra").textContent = state.bossPower === "speed" ? `Escape timer: ${state.bossTimer}s` : "";
+      } else bossBox.classList.add("hidden");
+
+      $("challengeReadout").classList.toggle("hidden", !state.challengeMode);
+      $("challengeTier").textContent = state.challengeTier;
+      $("challengeTime").textContent = state.challengeTime;
+    }
+
+    function renderShop() {
+      const shop = $("shopList");
+      shop.innerHTML = "";
+      baseUpgrades.forEach((upgrade) => {
+        const cost = discountedCost(upgrade);
+        const count = state.owned[upgrade.id] || 0;
+        const box = document.createElement("div");
+        box.className = "item-box";
+        box.innerHTML = `
+          <div>
+            <div class="item-name">${upgrade.name}</div>
+            <div class="item-desc">${upgrade.description}</div>
+            <div class="item-meta">Owned: ${count}</div>
+          </div>
+        `;
+        const btn = document.createElement("button");
+        btn.textContent = format(cost);
+        btn.disabled = state.energy < cost;
+        btn.onclick = () => buyUpgrade(upgrade.id);
+        box.appendChild(btn);
+        shop.appendChild(box);
+      });
+    }
+
+    function renderFusions() {
+      const f = fusionUnlocked();
+      const list = $("fusionList");
+      list.innerHTML = "";
+      const items = [
+        { name: "Plasma Swarm", active: f.plasmaSwarm, desc: "Need 5 Mini Drones + 3 Star Reactors • Bonus +50 auto" },
+        { name: "Supernova Punch", active: f.supernovaPunch, desc: "Need 5 Stronger Click + 3 Burst Tap • Bonus +35 click" },
+        { name: "Orbital Laser Ring", active: f.orbitalLaserRing, desc: "Need 3 Orbital Stations + 5 Star Reactors • Bonus +120 auto" },
+      ];
+      items.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "tile" + (item.active ? " green" : "");
+        div.innerHTML = `<div class="item-name">${item.name}</div><div class="item-desc">${item.desc}</div>`;
+        list.appendChild(div);
+      });
+    }
+
+    function renderStatsPanel() {
+      const grid = $("statsGrid");
+      grid.innerHTML = "";
+      const items = [
+        ["Lifetime energy", format(state.stats.lifetimeEnergy)],
+        ["Best combo", state.stats.bestCombo],
+        ["Bosses beaten", state.stats.bossesBeaten],
+        ["Crit count", state.stats.critCount],
+        ["Jackpots hit", state.stats.jackpots],
+        ["Wheel spins", state.stats.wheelsSpun],
+        ["Fusions unlocked", state.stats.fusionsUnlocked],
+        ["Rebirth history", state.rebirths],
+      ];
+      items.forEach(([k,v]) => {
+        const d = document.createElement("div");
+        d.className = "tile";
+        d.textContent = `${k}: ${v}`;
+        grid.appendChild(d);
+      });
+      $("statsPanel").classList.toggle("hidden", !state.showStats);
+    }
+
+    function renderAchievementsPanel() {
+      const grid = $("achievementGrid");
+      grid.innerHTML = "";
+      achievementList.forEach((a) => {
+        const d = document.createElement("div");
+        d.className = "tile" + (state.achievements[a.id] ? " green" : "");
+        d.innerHTML = `<div class="item-name">${a.name}</div><div class="item-desc">Reward: ${a.reward}</div>`;
+        grid.appendChild(d);
+      });
+      $("achievementsPanel").classList.toggle("hidden", !state.showAchievements);
+    }
+
+    function renderSkillsPanel() {
+      const grid = $("skillGrid");
+      grid.innerHTML = "";
+      skillTreeBase.forEach((skill) => {
+        const level = state.skills[skill.id] || 0;
+        const box = document.createElement("div");
+        box.className = "tile";
+        const maxed = level >= skill.max;
+        box.innerHTML = `<div class="item-name">${skill.name}</div><div class="item-desc">${skill.description}</div><div class="item-meta">${level} / ${skill.max}</div>`;
+        const row = document.createElement("div");
+        row.style.marginTop = "10px";
+        const btn = document.createElement("button");
+        btn.textContent = "+";
+        btn.disabled = state.skillPoints <= 0 || maxed;
+        btn.onclick = () => upgradeSkill(skill.id);
+        row.appendChild(btn);
+        box.appendChild(row);
+        grid.appendChild(box);
+      });
+      $("skillPointText").textContent = state.skillPoints;
+      $("skillsPanel").classList.toggle("hidden", !state.showSkills);
+    }
+
+    function render() {
+      const d = derived();
+      const t = activeTheme();
+      $("menuScreen").classList.toggle("hidden", state.started);
+      $("gameScreen").classList.toggle("hidden", !state.started);
+      if (!state.started) {
+        renderThemeButtons();
+        return;
+      }
+
+      $("stageName").textContent = stages[d.stageIndex];
+      $("energyStat").textContent = format(state.energy);
+      $("clickStat").textContent = format(Math.floor(state.manualPower * (state.achievements.click100 ? 1.05 : 1) + d.fusionBonusClick));
+      $("autoStat").textContent = format(Math.floor(state.autoPower * (state.achievements.fusion1 ? 1.1 : 1) + d.fusionBonusAuto));
+      $("rebirthStat").textContent = state.rebirths;
+      $("levelText").textContent = d.level;
+      $("levelBar").style.width = d.nextLevelProgress + "%";
+      $("levelRemain").textContent = 100 - d.nextLevelProgress;
+      $("tapCount").textContent = format(state.totalClicks);
+      $("droneCount").textContent = state.owned.drone || 0;
+      $("stationCount").textContent = state.owned.station || 0;
+      $("comboMult").textContent = d.comboMultiplier.toFixed(2);
+      $("comboCount").textContent = state.combo;
+      $("critChance").textContent = (d.critChance * 100).toFixed(0);
+      $("petBonus").textContent = d.petBonus.toFixed(2);
+      $("rebirthReq").textContent = `Need ${format(10000 * (state.rebirths + 1))} energy`;
+      $("chestBtn").textContent = state.showChestReady ? "Open" : "Charging";
+      $("chestBtn").disabled = !state.showChestReady;
+      $("wheelBtn").textContent = state.wheelReady ? "Spin" : "Cooling";
+      $("wheelBtn").disabled = !state.wheelReady;
+      $("rebirthBtn").disabled = state.energy < 10000 * (state.rebirths + 1);
+      $("challengeBtn").textContent = state.challengeMode ? "Stop" : "Start";
+      $("soundBtn").textContent = state.soundOn ? "🔊" : "🔇";
+      $("starBtn").classList.toggle("pop", state.pulse);
+      $("starBtn").classList.toggle("spin", state.spinStar);
+
+      renderThemeButtons();
+      renderArenaExtras();
+      renderFloating();
+      renderBanners();
+      renderEffects();
+      renderShop();
+      renderFusions();
+      renderStatsPanel();
+      renderAchievementsPanel();
+      renderSkillsPanel();
+    }
+
+    function bindUI() {
+      $("playBtn").onclick = () => {
+        state.started = true;
+        if (Date.now() - state.lastChestClaim >= 30000) state.showChestReady = true;
+        startLoops();
+        render();
+      };
+      $("resetBtn").onclick = resetAll;
+      $("homeBtn").onclick = () => { state.started = false; stopLoops(); render(); };
+      $("soundBtn").onclick = () => { state.soundOn = !state.soundOn; render(); };
+      $("statsBtn").onclick = () => { state.showStats = !state.showStats; render(); };
+      $("achievementsBtn").onclick = () => { state.showAchievements = !state.showAchievements; render(); };
+      $("skillsBtn").onclick = () => { state.showSkills = !state.showSkills; render(); };
+      $("starBtn").onclick = handleClick;
+      $("chestBtn").onclick = claimChest;
+      $("wheelBtn").onclick = spinWheel;
+      $("rebirthBtn").onclick = handleRebirth;
+      $("challengeBtn").onclick = toggleChallenge;
+      $("resetRunBtn").onclick = () => resetCoreProgress(state.rebirths);
+      $("resetAllBtn").onclick = resetAll;
+    }
+
+    bindUI();
+    setTheme("cosmic");
+    render();
+  </script>
+</body>
+</html>
